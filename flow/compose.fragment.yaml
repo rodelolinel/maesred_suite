@@ -1,0 +1,30 @@
+# Fragmento para erpnext.yaml (servidor) y docker-compose local.
+# No es un compose completo: copiar el servicio dentro del compose existente
+# (usa el anchor *app ya definido). Añadir en configurator:
+#   bench set-config -g flow_server_manager supervisor
+#   bench set-config -g flow_server_url http://backend:8000
+#
+# NO usar `bench flow-server start`: arranca detached y el contenedor muere.
+# `serve` queda en primer plano y Docker lo reinicia.
+
+  flow-server:
+    <<: *app
+    restart: unless-stopped
+    command: ["bench", "flow-server", "serve"]
+    environment:
+      FLOW_SERVER_MANAGER: supervisor
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - sites-assets:/home/frappe/frappe-bench/assets
+      - apps:/home/frappe/frappe-bench/apps
+      - logs:/home/frappe/frappe-bench/logs
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf --unix-socket /home/frappe/frappe-bench/flow-server/flow.sock http://localhost/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

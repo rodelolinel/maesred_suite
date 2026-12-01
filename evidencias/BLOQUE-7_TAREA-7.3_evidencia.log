@@ -1,0 +1,129 @@
+================================================================================
+BLOQUE 7 — TAREA 7.3 — INCLUIR LAB17025 EN INSTALL.SH Y RESTORE.SH
+================================================================================
+Fecha: 2026-11-22
+Suite: erpnext_suite
+Cambios: modules/install.sh y modules/restore.sh
+No se ejecutaron install.sh ni restore.sh.
+No se modificaron build_local.sh ni build.sh.
+No se tocó maesred.localhost.
+No se ejecutó git push.
+
+--------------------------------------------------------------------------------
+1. INSTALL.SH
+--------------------------------------------------------------------------------
+Perfil nuevo:
+  6) Laboratorio 17025 (Frappe + Lab 17025, sin ERPNext)
+  PERFIL_NOMBRE="Laboratorio 17025"
+  PERFIL_SLUG="lab17025"
+  DEFAULT_ERPNEXT=n
+  DEFAULT_MAESRED=n
+  DEFAULT_LAB17025=y
+  DEFAULT_DEV_MODE=0
+  DEFAULT_SCHEDULER=y
+  DEFAULT_MQTT_WORKER=n
+
+Selección:
+  read -rp "    🔬 ¿Instalar Lab 17025 en el sitio? [y/N]: " INSTALL_LAB17025
+  INSTALL_LAB17025=$(echo "${INSTALL_LAB17025:-$DEFAULT_LAB17025}" | tr '[:upper:]' '[:lower:]')
+
+Instalación:
+  [[ "${INSTALL_LAB17025:-n}" == "y" ]] && INSTALL_FLAGS="$INSTALL_FLAGS --install-app lab17025"
+
+Resumen:
+  [[ "$INSTALL_LAB17025" == "y" ]] && info "  ✅ Lab 17025"
+
+Verificación en imagen:
+  if [[ "$INSTALL_LAB17025" == "y" ]]; then
+    if ! docker run --rm "$IMAGE" test -d /home/frappe/frappe-bench/apps/lab17025 2>/dev/null; then
+      error "lab17025 no está en la imagen $IMAGE. Reconstruye con build.sh --all."
+      return 1
+    fi
+  fi
+
+También se agregó 6_lab17025 a las carpetas de perfiles de backup.
+
+--------------------------------------------------------------------------------
+2. RESTORE.SH
+--------------------------------------------------------------------------------
+Filtro de sync_doctypes:
+  doctypes = frappe.get_all('DocType', filters={
+      'module': ['in', ['Maesred', 'Lab 17025']]
+  }, fields=['name', 'module'])
+
+Selección de app/módulo:
+  if 'Maesred' in dt.module:
+      app_name = 'maesred_energy'
+      module_name = 'maesred'
+  elif 'Lab 17025' in dt.module:
+      app_name = 'lab17025'
+      module_name = 'lab_17025'
+
+Apps base:
+  local BASE_APPS=" frappe erpnext crm hrms print_designer builder blog payments lab17025 maesred_energy "
+
+Detección de apps custom:
+  Se excluyen maesred_energy y lab17025 del listado de apps custom restauradas.
+
+Verificación final:
+  for label, filters in (
+      ('Maesred', {'module': ['like', '%Maesred%']}),
+      ('Lab 17025', {'module': 'Lab 17025'}),
+  ):
+      doctypes = frappe.get_all('DocType', filters=filters, fields=['name'])
+      print(f'  DocTypes {label}:')
+      for d in doctypes:
+          print(f'    ✅ {d.name}')
+      if not doctypes:
+          print(f'    ❌ No se encontraron DocTypes de {label}')
+
+--------------------------------------------------------------------------------
+3. SINTAXIS
+--------------------------------------------------------------------------------
+$ bash -n modules/install.sh
+$ bash -n modules/restore.sh
+SYNTAX_OK
+
+Exit 0.
+
+--------------------------------------------------------------------------------
+4. CONTROL DE MAESRED
+--------------------------------------------------------------------------------
+maesred.localhost:
+  frappe         16.56.0 UNVERSIONED
+  print_designer 1.6.7   UNVERSIONED
+  builder        1.37.7  UNVERSIONED
+  maesred_energy 0.0.1   main
+
+SHA256 sites/maesred.localhost/site_config.json:
+  44098293d0c1d799a6ca439858c011d309c9d929b70a206ff88c646f0dbfd89e
+
+Sin cambios. No se tocó maesred.localhost.
+
+--------------------------------------------------------------------------------
+5. NO EJECUCIÓN
+--------------------------------------------------------------------------------
+No se ejecutó:
+  - bash install.sh
+  - bash restore.sh
+  - ningún bench new-site / bench restore
+  - ningún docker compose up
+
+Solo se ejecutó bash -n para validar sintaxis.
+
+--------------------------------------------------------------------------------
+6. CRITERIOS DE ACEPTACIÓN
+--------------------------------------------------------------------------------
+[x] install.sh tiene perfil 6) Laboratorio 17025 y opción de instalar lab17025.
+[x] install.sh pasa bash -n.
+[x] restore.sh incluye Lab 17025 en el filtro de sync_doctypes.
+[x] restore.sh pasa bash -n.
+[x] restore.sh tiene lab17025 en la lista de apps base.
+[x] restore.sh verifica DocTypes de Lab 17025 en el paso 14.
+[x] maesred.localhost no fue tocado.
+
+No hubo bloqueo de sintaxis.
+
+================================================================================
+FIN DE LA EVIDENCIA
+================================================================================

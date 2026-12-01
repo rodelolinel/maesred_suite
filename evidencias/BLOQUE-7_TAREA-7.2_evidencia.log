@@ -1,0 +1,135 @@
+================================================================================
+BLOQUE 7 — TAREA 7.2 — INCLUIR LAB17025 EN LOS BUILD
+Estado: BLOQUEADA por credencial de GitHub
+================================================================================
+Fecha: 2026-11-22
+Suite: erpnext_suite
+Cambios: modules/build_local.sh y modules/build.sh
+No se tocó maesred.localhost.
+No se modificaron install.sh, restore.sh ni backup.sh.
+No se ejecutó git push.
+
+--------------------------------------------------------------------------------
+1. CAMBIOS APLICADOS
+--------------------------------------------------------------------------------
+build_local.sh:
+  - LAB17025_REPO / LAB17025_BRANCH.
+  - ALL_APPS incluye lab17025.
+  - Prompt interactivo "¿Incluir Lab 17025? [Y/n]".
+  - Token compartido para maesred y lab17025, solicitado una sola vez.
+  - Validación de acceso al repo privado seleccionado.
+  - apps.json incluye lab17025.
+  - verify() valida apps/lab17025 e import desde el env.
+  - MANIFEST incluye lab17025_branch.
+
+build.sh:
+  - LAB17025_REPO / LAB17025_BRANCH.
+  - INSTALL_LAB17025 (default y).
+  - Token compartido si se elige maesred o lab17025.
+  - _append_app para lab17025.
+  - Verificación de apps/lab17025 e import desde el env.
+
+Seguridad:
+  - Se eliminó del comentario de ejemplo de build_local.sh el token
+    hardcodeado que existía en la versión recibida.
+  - El token no se imprime ni se escribe en disco por este procedimiento.
+
+--------------------------------------------------------------------------------
+2. SINTAXIS
+--------------------------------------------------------------------------------
+$ bash -n modules/build_local.sh
+$ bash -n modules/build.sh
+SYNTAX_OK
+
+Exit 0.
+
+--------------------------------------------------------------------------------
+3. BUILD_LOCAL --CHECK
+--------------------------------------------------------------------------------
+Comando:
+VERSION=16.56.0 APPS=erpnext,print_designer,builder,lab17025 \
+  bash modules/build_local.sh --check
+
+Salida:
+═══ PREFLIGHT (entorno local) ═══
+  ✅ Docker: 29.9.2 | CPU: 12 | RAM: 11.5 GB
+  ✅ Arquitectura: x86_64 (nativa, igual que el servidor)
+  ✅ buildx: v0.38.1
+  ✅ Preflight OK — directorio de trabajo: /home/linel/build-local/work
+
+═══ PARÁMETROS ═══
+  ℹ️  Imagen:   linelrodelo/erpnext16_suite:V16.56.0
+  ℹ️  Apps:     erpnext,print_designer,builder,lab17025
+  ℹ️  Rama app: main
+
+═══ PLAN (--check: no se construye nada) ═══
+  ℹ️  Tag:      linelrodelo/erpnext16_suite:V16.56.0
+  ℹ️  Apps:     erpnext,print_designer,builder,lab17025
+  ℹ️  Token:    necesario (repos privados), se pide oculto
+  ✅ Todo listo. Ejecuta sin --check para construir.
+
+Exit 0.
+
+--------------------------------------------------------------------------------
+4. INTENTO DE BUILD
+--------------------------------------------------------------------------------
+Comando:
+VERSION=16.56.0 APPS=erpnext,print_designer,builder,lab17025 \
+  bash modules/build_local.sh --yes
+
+Salida:
+  ✅ Preflight OK
+  ℹ️  Imagen: linelrodelo/erpnext16_suite:V16.56.0
+  ℹ️  Apps:   erpnext,print_designer,builder,lab17025
+
+  ❌ El token no puede leer github.com/rodelolinel/maesred_17025.git
+     (rama main). Revisa permiso/expiración.
+
+Exit code: 1.
+
+No se construyó la imagen. No se llegó a la verificación final de
+apps/lab17025 ni al import desde el env.
+
+--------------------------------------------------------------------------------
+5. VERIFICACIÓN DE IMAGEN
+--------------------------------------------------------------------------------
+No disponible: el build se detuvo antes de construir.
+
+Imágenes locales existentes:
+  linelrodelo/erpnext16_suite:V16.56.0  (10 days ago, sin este cambio)
+  linelrodelo/erpnext16_suite:V16.51.1  (4 weeks ago)
+No se usó ni publicó ninguna.
+
+--------------------------------------------------------------------------------
+6. CONTROL DE MAESRED
+--------------------------------------------------------------------------------
+maesred.localhost:
+  frappe         16.56.0 UNVERSIONED
+  print_designer 1.6.7   UNVERSIONED
+  builder        1.37.7  UNVERSIONED
+  maesred_energy 0.0.1   main
+
+SHA256 sites/maesred.localhost/site_config.json:
+  44098293d0c1d799a6ca439858c011d309c9d929b70a206ff88c646f0dbfd89e
+
+Sin cambios. No se tocó.
+
+--------------------------------------------------------------------------------
+7. CRITERIOS DE ACEPTACIÓN
+--------------------------------------------------------------------------------
+[x] build_local.sh --check muestra lab17025 en la lista de apps.
+[ ] build_local.sh construye la imagen con lab17025.
+[ ] ls /home/frappe/frappe-bench/apps/ en la imagen muestra lab17025.
+[ ] import lab17025 funciona desde el env de la imagen.
+[x] build.sh tiene el cambio aplicado y pasa bash -n.
+
+Resultado: tarea BLOQUEADA por credencial. Los scripts están listos para
+reintentar cuando exista un token con acceso de lectura a
+github.com/rodelolinel/maesred_17025 (rama main).
+
+No hubo error de código en la modificación; el fallo es de autorización
+del repositorio privado.
+
+================================================================================
+FIN DE LA EVIDENCIA
+================================================================================

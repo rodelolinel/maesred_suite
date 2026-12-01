@@ -1,0 +1,181 @@
+================================================================================
+BLOQUE 7 — TAREA 7.4 — PRUEBA DE FUEGO EN ENTORNO LIMPIO
+Estado: COMPLETADA con adaptación de puerto local
+================================================================================
+Fecha: 2026-11-22
+Imagen: linelrodelo/erpnext16_suite:V16.60.2
+Sitio de prueba: lab17025.test
+Stack temporal: erpnext (puerto 8081)
+Backup: /tmp/lab17025_backup/restore_test
+No se tocó lab17025.local.
+No se tocó maesred.localhost.
+No se ejecutó git push.
+
+--------------------------------------------------------------------------------
+1. PREPARACIÓN
+--------------------------------------------------------------------------------
+Imagen:
+  docker image inspect linelrodelo/erpnext16_suite:V16.60.2 -> OK
+  Tamaño: 10,206,831,213 bytes
+
+Apps en la imagen:
+  /home/frappe/frappe-bench/apps/lab17025 -> presente
+  import lab17025 desde el env -> exit 0
+
+Backup:
+  /tmp/lab17025_backup/restore_test
+    20261122_143646-lab17025_local-database.sql.gz
+    20261122_143646-lab17025_local-files.tar
+    20261122_143646-lab17025_local-private-files.tar
+    20261122_143646-lab17025_local-site_config_backup.json
+
+Sitio lab17025.test: NO EXISTÍA antes de la prueba.
+
+Nota de entorno:
+  lab17025.local ocupa el puerto 8080 con el stack maesred-local.
+  Para no tocar el sitio original, el stack temporal se publicó en 8081
+  mediante HTTP_PUBLISH_PORT=8081. El sitio de prueba responde en
+  http://localhost:8081 con Host: lab17025.test.
+  No se modificó ningún script para esta adaptación.
+
+--------------------------------------------------------------------------------
+2. INSTALACIÓN CON PERFIL 6
+--------------------------------------------------------------------------------
+Ejecutado:
+  PLATFORM_DIR=/tmp/lab17025-test HTTP_PUBLISH_PORT=8081 \
+    source modules/install.sh; module_install
+
+Perfil: 6) Laboratorio 17025
+SITE_NAME: lab17025.test
+Imagen: V16.60.2
+lab17025: y
+ERPNext: n
+Scheduler: y
+MQTT worker: n
+
+El instalador terminó con exit 1 en el cierre por el prompt final y por un
+falso chequeo de assets contra el puerto 8080 (el sitio real está en 8081),
+pero el sitio se creó y quedó operativo. No fue un fallo del sitio.
+
+Apps del sitio:
+  frappe   16.60.2 UNVERSIONED
+  lab17025 0.0.1   UNVERSIONED
+
+HTTP:
+  GET /login con Host: lab17025.test -> 200.
+
+Scheduler:
+  Scheduler is enabled for site lab17025.test.
+
+--------------------------------------------------------------------------------
+3. RESTAURACIÓN
+--------------------------------------------------------------------------------
+Ejecutado:
+  restore.sh con PLATFORM_DIR=/tmp/lab17025-test
+  backup /tmp/lab17025_backup/restore_test
+  sitio destino lab17025.test
+  drop-site + recreate
+  archivos públicos/privados: y
+  encryption_key: aplicada desde el site_config_backup
+
+Restore finalizó exit 0 y mostró "Sitio restaurado exitosamente".
+
+Advertencias del restore:
+  - Mostró "apps disponibles pero no instaladas" incluyendo frappe/lab17025
+    pese a que `bench list-apps` sí las muestra.
+  - La verificación automática de DocTypes custom indicó
+    "(verificación manual requerida)".
+  - Se eligió "n" en la instalación automática de apps faltantes.
+  - El scheduler se habilitó correctamente.
+
+--------------------------------------------------------------------------------
+4. VERIFICACIÓN DEL SITIO RESTAURADO
+--------------------------------------------------------------------------------
+bench --site lab17025.test list-apps:
+
+  frappe   16.60.2 UNVERSIONED
+  lab17025 0.0.1   UNVERSIONED
+
+Conteos:
+  DocTypes del módulo Lab 17025: 34
+  Roles Calidad/Analista/Laboratorio/Dirección: 4
+  Workspace "Lab 17025": existe
+  Sidebar "Lab 17025": existe
+
+Scheduler:
+  Scheduler is enabled for site lab17025.test
+
+HTTP autenticado:
+  Login con Administrator y contraseña restaurada -> 200 Logged In
+  GET /app/lab-17025 con sesión -> 200
+  final: http://localhost:8081/desk/lab-17025
+
+--------------------------------------------------------------------------------
+5. VERIFICACIÓN FUNCIONAL
+--------------------------------------------------------------------------------
+Usuario creado: calidad.test74@lab17025.test (rol Calidad)
+
+Resultados:
+  Documento Calidad: DOC-T74-001-V1 -> Aprobado
+  Fail-closed método sin validación:
+    ValidationError: No se puede aprobar el método sin una validación aprobada.
+  Método con validación: MET-T74-OK-V1 -> Aprobado
+  FUNCTIONAL_OK=True
+
+No fue necesario recorrer todo el flujo; se verificaron DocTypes y fail-closed.
+
+--------------------------------------------------------------------------------
+6. LIMPIEZA
+--------------------------------------------------------------------------------
+Drop-site:
+  DROPPING site database and user
+  Moving site to archive under /home/frappe/frappe-bench/archived/sites
+  DROP_EXIT=0
+  SITE_DROPPED
+
+Stack temporal:
+  docker compose -p erpnext down -v
+  Puerto 8081 liberado.
+
+--------------------------------------------------------------------------------
+7. CONTROL DE SITIOS ORIGINALES
+--------------------------------------------------------------------------------
+lab17025.local:
+  HTTP /login -> 200
+  Apps:
+    frappe   16.56.0 UNVERSIONED
+    lab17025 0.0.1   bloque-6
+
+maesred.localhost:
+  HTTP /login -> 200
+  Apps:
+    frappe         16.56.0 UNVERSIONED
+    print_designer 1.6.7   UNVERSIONED
+    builder        1.37.7  UNVERSIONED
+    maesred_energy 0.0.1   main
+
+SHA256 sites/maesred.localhost/site_config.json:
+  44098293d0c1d799a6ca439858c011d309c9d929b70a206ff88c646f0dbfd89e
+
+Sin cambios en los sitios originales.
+
+--------------------------------------------------------------------------------
+8. CRITERIOS DE ACEPTACIÓN
+--------------------------------------------------------------------------------
+[x] lab17025.test se creó con frappe + lab17025.
+[x] El sitio respondió HTTP 200 en /login (puerto 8081 por conflicto con 8080).
+[x] Restauración exitosa: 34 DocTypes, 4 roles, Workspace y Sidebar.
+[x] /app/lab-17025 respondió 200 autenticado (final /desk/lab-17025).
+[x] Flujo funcional: documento aprobado, método con validación aprobado y
+    método sin validación bloqueado.
+[x] Scheduler activo.
+[x] lab17025.test eliminado.
+[x] lab17025.local y maesred.localhost intactos.
+
+Nota: el instalador terminó exit 1 solo por el prompt final/chequeo de assets
+contra 8080; el sitio y la restauración fueron exitosos. No hubo bloqueo del
+sitio de prueba.
+
+================================================================================
+FIN DE LA EVIDENCIA
+================================================================================

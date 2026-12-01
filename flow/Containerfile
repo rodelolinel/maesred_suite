@@ -1,0 +1,12 @@
+# Capa final de la imagen: Flow necesita `procps` (ps) para su lifecycle.
+# Uso (en build.sh, dos etapas):
+#   docker buildx build --build-arg BASE_IMAGE="$BASE_TAG" \
+#     --tag="$IMAGE_TAG" --file="$SUITE_DIR/flow/Containerfile" "$SUITE_DIR/flow"
+# Estado: preparado para el release V16.60.3; el wiring en build.sh es F4.2.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends procps \
+ && rm -rf /var/lib/apt/lists/*
+USER frappe
