@@ -109,6 +109,7 @@ module_install() {
   read -rp "    🎨 ¿Activar Frappe Builder? [y/N]: " INSTALL_BUILDER
   read -rp "    ⚡ ¿Instalar Maesred Energy en el sitio? [y/N]: " INSTALL_MAESRED
   read -rp "    🔬 ¿Instalar Lab 17025 en el sitio? [y/N]: " INSTALL_LAB17025
+  read -rp "    🌊 ¿Añadir servicio Flow persistente (flow-server)? [auto]: " FLOW_SERVER
 
   INSTALL_ERPNEXT=$(echo "${INSTALL_ERPNEXT:-$DEFAULT_ERPNEXT}" | tr '[:upper:]' '[:lower:]')
   INSTALL_MAESRED=$(echo "${INSTALL_MAESRED:-$DEFAULT_MAESRED}" | tr '[:upper:]' '[:lower:]')
@@ -121,6 +122,11 @@ module_install() {
   INSTALL_BLOG=$(echo "$INSTALL_BLOG" | tr '[:upper:]' '[:lower:]')
   INSTALL_PRINT_DESIGNER=$(echo "$INSTALL_PRINT_DESIGNER" | tr '[:upper:]' '[:lower:]')
   INSTALL_BUILDER=$(echo "$INSTALL_BUILDER" | tr '[:upper:]' '[:lower:]')
+  # Flow: por defecto sí si el sitio lleva Lab 17025; se puede forzar con y/n
+  if [[ -z "${FLOW_SERVER:-}" ]]; then
+    if [[ "$INSTALL_LAB17025" == "y" ]]; then FLOW_SERVER="y"; else FLOW_SERVER="n"; fi
+  fi
+  FLOW_SERVER=$(echo "$FLOW_SERVER" | tr '[:upper:]' '[:lower:]')
   # ─── Resumen ───
   echo ""
   section_header "📋 RESUMEN"
@@ -211,6 +217,37 @@ EOF
     info "Sin worker MQTT (perfil sin Maesred Energy)."
   fi
 
+  # ─── Servicio Flow persistente (override propio) ───
+  if [[ "${FLOW_SERVER:-n}" == "y" ]]; then
+    cat > "$GITOPS_DIR/compose.flow.yaml" <<'EOF'
+services:
+  flow-server:
+    image: ${CUSTOM_IMAGE}:${CUSTOM_TAG}
+    container_name: erpnext-flow-server
+    restart: unless-stopped
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - sites-assets:/home/frappe/frappe-bench/assets
+      - apps:/home/frappe/frappe-bench/apps
+    working_dir: /home/frappe/frappe-bench/sites
+    entrypoint: ["/home/frappe/frappe-bench/env/bin/bench"]
+    command: ["flow-server", "serve"]
+    environment:
+      FLOW_SERVER_MANAGER: supervisor
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /home/frappe/frappe-bench/flow-server/flow.sock || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+EOF
+    success "Fase 2b: Servicio Flow persistente añadido (compose.flow.yaml)."
+  else
+    info "Sin flow-server (sitio sin Lab 17025 o desactivado)."
+  fi
+
   # ─── Flags de instalación de apps ───
   local INSTALL_FLAGS=""
   [[ "$INSTALL_ERPNEXT" == "y" ]]         && INSTALL_FLAGS="$INSTALL_FLAGS --install-app erpnext"
@@ -237,6 +274,10 @@ EOF
   success "erpnext.env creado."
   # ─── Generar compose ───
   section_header "🔧 GENERANDO ERPNext.YAML"
+  local FLOW_FILES=()
+  if [[ "${FLOW_SERVER:-n}" == "y" && -f "$GITOPS_DIR/compose.flow.yaml" ]]; then
+    FLOW_FILES=(-f "$GITOPS_DIR/compose.flow.yaml")
+  fi
   if ! docker compose --project-name erpnext \
     --env-file "$GITOPS_DIR/erpnext.env" \
     -f "$FRAPPE_DOCKER_DIR/compose.yaml" \
@@ -244,6 +285,7 @@ EOF
     -f "$FRAPPE_DOCKER_DIR/overrides/compose.redis.yaml" \
     -f "$FRAPPE_DOCKER_DIR/overrides/compose.noproxy.yaml" \
     -f "$GITOPS_DIR/compose.custom.yaml" \
+    ${FLOW_FILES[@]+"${FLOW_FILES[@]}"} \
     config > "$GITOPS_DIR/erpnext.yaml" 2>/dev/null; then
       error "Falló la generación del compose.yaml. Revisa la sintaxis del .env o los overrides."
       read -rp "    Presiona ENTER para volver al menú..."
@@ -398,6 +440,15 @@ EOF
   docker compose --project-name erpnext exec backend \
     bench --site "$SITE_NAME" clear-cache
   success "Scheduler y developer_mode configurados."
+  # ─── Flow: el servicio flow-server pasa a ser el dueño del daemon ───
+  if [[ "${FLOW_SERVER:-n}" == "y" ]]; then
+    info "Configurando Flow (flow_server_manager=supervisor)..."
+    docker compose --project-name erpnext exec -T backend \
+      bench set-config -g flow_server_manager supervisor || warning "No se pudo fijar flow_server_manager."
+    docker compose --project-name erpnext exec -T backend \
+      bench set-config -g flow_server_url http://backend:8000 || warning "No se pudo fijar flow_server_url."
+    success "Flow configurado (servicio persistente)."
+  fi
   # ─── Compilar assets ───
   section_header "🔨 COMPILANDO ASSETS (bench build)"
   info "Esto puede tardar 2-5 minutos la primera vez..."
