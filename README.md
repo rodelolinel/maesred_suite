@@ -39,6 +39,9 @@ Módulos (`modules/`):
 
 ## Versión
 
-`v0.9.0` (2026-12-01) — primera versión canónica: base de las dos copias
-anteriores (energy + 17025), `client_implementation.sh`, menú [12], `versions.lock`
-y corrección de `builder` a `v1.40.0`.
+`v0.9.2` (2026-12-01) — refs deterministas desde `versions.env`, build en dos
+etapas con capa Flow (`procps`), `versions.lock` con lab17025 v1.0.0 y targets de
+la imagen **V16.62.0** (frappe v16.62.0 · erpnext v16.61.0 · hrms v16.60.1 ·
+crm v1.92.0 · print_designer v1.6.7 · builder v1.40.0 pin manual).
+Base v0.9.0: primera versión canónica (base 17025 + `client_implementation.sh` +
+menú [12]).
