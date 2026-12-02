@@ -1,0 +1,76 @@
+# versions.lock — imagen erpnext16_suite
+# Fuente única de verdad de versiones de apps para build.sh.
+# Regla: NUNCA usar ramas móviles en build; este archivo se resuelve a tags/commits.
+# Estado: VIGENTE para apps públicas (tag + SHA verificados 2026-12-01).
+# Formato: app: {repo, ref, commit, version_actual_servidor}
+
+meta:
+  fecha: "2026-12-01"
+  verificada_contra: "servidor 192.168.40.220 — bench version (contenedor erpnext-backend-1) + git ls-remote"
+  imagen_actual: "V16.60.2"
+  imagen_objetivo: "V16.60.3"
+  estado: vigente
+  nota: "build.sh aún usa ramas literales; el wiring a este lock es F4.2 (antes del build V16.60.3)"
+
+apps:
+  frappe:
+    repo: "https://github.com/frappe/frappe"
+    ref: "v16.60.2"
+    commit: "2df0425571ebbaed878eabc3edc5b7e7c3327ae0"
+    version_actual_servidor: "16.60.2"
+  erpnext:
+    repo: "https://github.com/frappe/erpnext"
+    ref: "v16.60.0"
+    commit: "886ab6ae187244e7f1b852393384ab6019d56264"
+    version_actual_servidor: "16.60.0"
+  crm:
+    repo: "https://github.com/frappe/crm"
+    ref: "v1.92.0"
+    commit: "638bf3db23e7142870819a213368e028866b79b1"
+    version_actual_servidor: "1.92.0"
+  hrms:
+    repo: "https://github.com/frappe/hrms"
+    ref: "v16.60.0"
+    commit: "34fbb8a7e18c0668ba24b8068170db58587ab80e"
+    version_actual_servidor: "16.60.0"
+  blog:
+    repo: "https://github.com/frappe/blog"
+    ref: "develop"
+    commit: "f329aab73c691ba57746e4d53edbe17a8c60b8f8"
+    version_actual_servidor: "0.0.1"
+    nota: "repo sin tags de versión; se fija el SHA de develop al 2026-12-01"
+  print_designer:
+    repo: "https://github.com/frappe/print_designer"
+    ref: "v1.6.7"
+    commit: "d0d9bb9961c588c19d4201f9419737b67973a90a"
+    version_actual_servidor: "1.6.7"
+  builder:
+    repo: "https://github.com/frappe/builder"
+    ref: "v1.40.0"
+    commit: "bd079a7e33f128dfce40cbbce8bd095ae9b546e8"
+    version_actual_servidor: "1.40.0"
+    nota: "Drift D5 corregido el 2026-12-01: build.sh y build_local.sh fijaban v1.35.1/v1.37.7 y el servidor corre 1.40.0"
+  maesred_energy:
+    repo: "https://github.com/rodelolinel/maesred_energy.git"
+    ref: "main"
+    commit: "61bdccc"
+    version_actual_servidor: "0.0.1"
+    nota: "HEAD del clon local (2026-12-01); confirmar origin/main con token antes del build"
+  lab17025:
+    repo: "https://github.com/rodelolinel/maesred_17025.git"
+    ref: "v1.0.0"
+    commit: "c130f60"
+    version_actual_servidor: "1.0.0"
+    nota: >
+      Commit c130f60 «[FEAT] generador y documentación del demo LABCOL», rama
+      bloque-auditoria. ✅ PUBLICADO 2026-12-01: push de bloque-auditoria
+      (4f4f462..c130f60) y tag v1.0.0 creado y subido a origin.
+      El tag v0.1.0-audit-baseline (5b97ae3, rama bloque-6) es evidencia de
+      auditoría, NO es release; no moverlo.
+      El artefacto del código desplegado está en
+      Hermes/backups/codigo/lab17025_1.0.0_2026-11-28.tar.gz.
+
+# ── Verificación post-build ───────────────────────────────────────────────
+# docker run --rm <imagen> bash -c 'cd /home/frappe/frappe-bench && bench version'
+# → comparar contra version_actual_servidor de cada app.
+# Un build que no reproduzca estas versiones se considera NO VÁLIDO.

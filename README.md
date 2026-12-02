@@ -28,7 +28,7 @@ Módulos (`modules/`):
 
 ## Reglas
 
-- Versiones de apps: `../versions.lock` (tags/SHAs exactos, nunca ramas móviles).
+- Versiones de apps: `versions.lock` (en este repo: `erpnext_suite/versions.lock`). Tags/SHAs exactos, nunca ramas móviles.
 - Flow: `flow/Containerfile` (instala `procps`) y `flow/compose.fragment.yaml`
   (servicio `flow-server` persistente). El build de dos etapas se activa en F4.
 - Nunca secretos en el repo. El token de GitHub se pide por teclado y vive solo
