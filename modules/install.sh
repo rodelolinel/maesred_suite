@@ -225,14 +225,14 @@ services:
     image: ${CUSTOM_IMAGE}:${CUSTOM_TAG}
     container_name: erpnext-flow-server
     restart: unless-stopped
+    command: ["bench", "flow-server", "serve"]
+    environment:
+      FLOW_SERVER_MANAGER: supervisor
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - sites-assets:/home/frappe/frappe-bench/assets
       - apps:/home/frappe/frappe-bench/apps
-    working_dir: /home/frappe/frappe-bench/sites
-    command: ["bench", "flow-server", "serve"]
-    environment:
-      FLOW_SERVER_MANAGER: supervisor
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
     depends_on:
       backend:
         condition: service_started
@@ -241,7 +241,23 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  backend:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  queue-short:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  queue-long:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  scheduler:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+volumes:
+  flow-runtime:
 EOF
+    # El volumen nace root:root y flow-server corre como frappe (uid 1000)
+    docker run --rm -v erpnext_flow-runtime:/d alpine chown -R 1000:0 /d >/dev/null 2>&1 || true
     success "Fase 2b: Servicio Flow persistente añadido (compose.flow.yaml)."
   else
     info "Sin flow-server (sitio sin Lab 17025 o desactivado)."

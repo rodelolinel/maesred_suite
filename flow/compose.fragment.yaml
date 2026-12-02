@@ -18,9 +18,8 @@ services:
       - sites:/home/frappe/frappe-bench/sites
       - sites-assets:/home/frappe/frappe-bench/assets
       - apps:/home/frappe/frappe-bench/apps
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
     depends_on:
-      configurator:
-        condition: service_completed_successfully
       backend:
         condition: service_started
     healthcheck:
@@ -28,3 +27,22 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  # El cliente de Flow (backend, colas, scheduler) busca el socket en
+  # bench/flow-server/flow.sock: debe ser el MISMO volumen que el servidor,
+  # si no: "flow server unreachable: ... No such file or directory".
+  backend:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  queue-short:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  queue-long:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+  scheduler:
+    volumes:
+      - flow-runtime:/home/frappe/frappe-bench/flow-server
+
+volumes:
+  flow-runtime:
+
