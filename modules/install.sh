@@ -230,8 +230,7 @@ services:
       - sites-assets:/home/frappe/frappe-bench/assets
       - apps:/home/frappe/frappe-bench/apps
     working_dir: /home/frappe/frappe-bench/sites
-    entrypoint: ["/home/frappe/frappe-bench/env/bin/bench"]
-    command: ["flow-server", "serve"]
+    command: ["bench", "flow-server", "serve"]
     environment:
       FLOW_SERVER_MANAGER: supervisor
     depends_on:
