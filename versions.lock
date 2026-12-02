@@ -8,20 +8,20 @@ meta:
   fecha: "2026-12-01"
   verificada_contra: "servidor 192.168.40.220 — bench version (contenedor erpnext-backend-1) + git ls-remote"
   imagen_actual: "V16.60.2"
-  imagen_objetivo: "V16.60.3"
+  imagen_objetivo: "V16.62.0"
   estado: vigente
-  nota: "build.sh aún usa ramas literales; el wiring a este lock es F4.2 (antes del build V16.60.3)"
+  nota: "Convención Maesred: el tag de imagen = versión de Frappe (hoy v16.62.0). versions.env refleja estos valores para build.sh/build_local.sh"
 
 apps:
   frappe:
     repo: "https://github.com/frappe/frappe"
-    ref: "v16.60.2"
-    commit: "2df0425571ebbaed878eabc3edc5b7e7c3327ae0"
+    ref: "v16.62.0"
+    commit: "3a3434b95006c233d69641258436151c1b7a244c"
     version_actual_servidor: "16.60.2"
   erpnext:
     repo: "https://github.com/frappe/erpnext"
-    ref: "v16.60.0"
-    commit: "886ab6ae187244e7f1b852393384ab6019d56264"
+    ref: "v16.61.0"
+    commit: "d770a3a62e21113b61c0c9fb932ad5ee236b74ef"
     version_actual_servidor: "16.60.0"
   crm:
     repo: "https://github.com/frappe/crm"
@@ -30,8 +30,8 @@ apps:
     version_actual_servidor: "1.92.0"
   hrms:
     repo: "https://github.com/frappe/hrms"
-    ref: "v16.60.0"
-    commit: "34fbb8a7e18c0668ba24b8068170db58587ab80e"
+    ref: "v16.60.1"
+    commit: "c1a2f8a0b0ef946ff11fd5c4c33bb81129574999"
     version_actual_servidor: "16.60.0"
   blog:
     repo: "https://github.com/frappe/blog"
@@ -49,7 +49,7 @@ apps:
     ref: "v1.40.0"
     commit: "bd079a7e33f128dfce40cbbce8bd095ae9b546e8"
     version_actual_servidor: "1.40.0"
-    nota: "Drift D5 corregido el 2026-12-01: build.sh y build_local.sh fijaban v1.35.1/v1.37.7 y el servidor corre 1.40.0"
+    nota: "Pin manual (el tag evita el error de descubrimiento de rama al construir). Existe v1.40.1; se mantiene v1.40.0 conocido-bueno hasta validar"
   maesred_energy:
     repo: "https://github.com/rodelolinel/maesred_energy.git"
     ref: "main"

@@ -48,6 +48,22 @@ FRAPPE_BRANCH="${FRAPPE_BRANCH:-version-16}"
 FRAPPE_PATH="https://github.com/frappe/frappe"
 ALL_APPS="erpnext,crm,hrms,blog,print_designer,builder,maesred,lab17025"
 
+# ─── Refs deterministas (versions.env en la raíz del repo) ───────────────────
+SUITE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -f "$SUITE_ROOT/versions.env" ]]; then
+  # shellcheck disable=SC1091
+  source "$SUITE_ROOT/versions.env"
+  FRAPPE_BRANCH="${FRAPPE_REF:-$FRAPPE_BRANCH}"
+  MAESRED_BRANCH="${MAESRED_REF:-$MAESRED_BRANCH}"
+  LAB17025_BRANCH="${LAB17025_REF:-$LAB17025_BRANCH}"
+fi
+ERPNEXT_BRANCH="${ERPNEXT_REF:-version-16}"
+CRM_BRANCH="${CRM_REF:-main}"
+HRMS_BRANCH="${HRMS_REF:-version-16}"
+BLOG_BRANCH="${BLOG_REF:-develop}"
+PD_BRANCH="${PD_REF:-main}"
+BUILDER_BRANCH="${BUILDER_REF:-v1.40.0}"
+
 APPS="${APPS:-}"
 VERSION="${VERSION:-}"
 CHECK_ONLY=0
@@ -253,15 +269,17 @@ write_apps_json(){
   chmod 600 "$APPS_JSON"
   APPS_LIST="$APPS" MAESRED_URL="$MAESRED_URL" MAESRED_BRANCH="$MAESRED_BRANCH" \
   LAB17025_URL="$LAB17025_URL" LAB17025_BRANCH="$LAB17025_BRANCH" \
-  FRAPPE_BRANCH="$FRAPPE_BRANCH" python3 - "$APPS_JSON" <<'PY'
+  FRAPPE_BRANCH="$FRAPPE_BRANCH" ERPNEXT_BRANCH="$ERPNEXT_BRANCH" \
+  CRM_BRANCH="$CRM_BRANCH" HRMS_BRANCH="$HRMS_BRANCH" BLOG_BRANCH="$BLOG_BRANCH" \
+  PD_BRANCH="$PD_BRANCH" BUILDER_BRANCH="$BUILDER_BRANCH" python3 - "$APPS_JSON" <<'PY'
 import json, os, sys
 urls = {
-    "erpnext":        ("https://github.com/frappe/erpnext",        os.environ["FRAPPE_BRANCH"]),
-    "crm":            ("https://github.com/frappe/crm",            "main"),
-    "hrms":           ("https://github.com/frappe/hrms",           "version-16"),
-    "blog":           ("https://github.com/frappe/blog",           "develop"),
-    "print_designer": ("https://github.com/frappe/print_designer", "main"),
-    "builder":        ("https://github.com/frappe/builder",        "v1.40.0"),
+    "erpnext":        ("https://github.com/frappe/erpnext",        os.environ["ERPNEXT_BRANCH"]),
+    "crm":            ("https://github.com/frappe/crm",            os.environ["CRM_BRANCH"]),
+    "hrms":           ("https://github.com/frappe/hrms",           os.environ["HRMS_BRANCH"]),
+    "blog":           ("https://github.com/frappe/blog",           os.environ["BLOG_BRANCH"]),
+    "print_designer": ("https://github.com/frappe/print_designer", os.environ["PD_BRANCH"]),
+    "builder":        ("https://github.com/frappe/builder",        os.environ["BUILDER_BRANCH"]),
 }
 data = []
 for name in [a.strip() for a in os.environ["APPS_LIST"].split(",") if a.strip()]:
@@ -312,6 +330,7 @@ run_build(){
     c_info "Modo: caché + CACHE_BUST (base reutilizada, código de apps fresco)"
   fi
   c_info "Log: $log"
+  local BASE_TAG="${IMAGE_TAG}-base"
   cd "$FRAPPE_DOCKER_DIR"
 
   if ! docker buildx build \
@@ -322,13 +341,29 @@ run_build(){
         --secret=id=apps_json,src="$APPS_JSON" \
         --build-arg "FRAPPE_PATH=$FRAPPE_PATH" \
         --build-arg "FRAPPE_BRANCH=$FRAPPE_BRANCH" \
-        --tag "$IMAGE_TAG" \
+        --tag "$BASE_TAG" \
         --file images/custom/Containerfile . 2>&1 | tee "$log"; then
     c_err "Falló el build. Últimas líneas del log:"
     tail -25 "$log" | sed 's/^/      /'
     c_err "Log completo: $log"
     exit 1
   fi
+  c_ok "Imagen base construida: $BASE_TAG"
+
+  # ─── Capa final: procps para Flow ───
+  if [[ -f "$SUITE_ROOT/flow/Containerfile" ]]; then
+    c_info "Aplicando capa Flow (procps)..."
+    if ! docker buildx build --progress=plain --platform linux/amd64 --load \
+          --build-arg BASE_IMAGE="$BASE_TAG" \
+          --tag "$IMAGE_TAG" \
+          --file "$SUITE_ROOT/flow/Containerfile" "$SUITE_ROOT/flow" 2>&1 | tee -a "$log"; then
+      c_err "Falló la capa Flow. Log: $log"
+      exit 1
+    fi
+  else
+    docker tag "$BASE_TAG" "$IMAGE_TAG"
+  fi
+  docker rmi "$BASE_TAG" >/dev/null 2>&1 || true
   c_ok "Imagen construida: $IMAGE_TAG"
 }
 
@@ -365,6 +400,18 @@ verify(){
 
   c_info "Versiones:"
   docker run --rm "$IMAGE_TAG" bash -c 'cd /home/frappe/frappe-bench && bench version' | sed 's/^/      /'
+
+  c_info "Flow (procps + binario):"
+  if docker run --rm "$IMAGE_TAG" ps --version 2>/dev/null | sed 's/^/      /'; then
+    c_ok "procps presente"
+  else
+    c_err "Falta procps (ps) en la imagen — Flow no funcionará"; exit 1
+  fi
+  if docker run --rm "$IMAGE_TAG" /home/frappe/frappe-bench/env/bin/flow --help >/dev/null 2>&1; then
+    c_ok "flow responde --help"
+  else
+    c_warn "flow --help no respondió (revisar en el sitio)"
+  fi
 
   {
     echo "fecha=$(date -Iseconds)"

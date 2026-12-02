@@ -14,6 +14,21 @@ module_build() {
     local MAESRED_BRANCH="main"
     local LAB17025_REPO="github.com/rodelolinel/maesred_17025.git"
     local LAB17025_BRANCH="main"
+    # ─── Refs deterministas (versions.env si existe; tag = versión de Frappe) ───
+    local SUITE_ROOT; SUITE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    if [[ -f "${SUITE_ROOT}/versions.env" ]]; then
+        # shellcheck disable=SC1091
+        source "${SUITE_ROOT}/versions.env"
+    fi
+    local FRAPPE_TAG="${FRAPPE_REF:-version-16}"
+    local ERPNEXT_TAG="${ERPNEXT_REF:-version-16}"
+    local CRM_TAG="${CRM_REF:-main}"
+    local HRMS_TAG="${HRMS_REF:-version-16}"
+    local BLOG_TAG="${BLOG_REF:-develop}"
+    local PD_TAG="${PD_REF:-main}"
+    local BUILDER_TAG="${BUILDER_REF:-v1.40.0}"
+    MAESRED_BRANCH="${MAESRED_REF:-$MAESRED_BRANCH}"
+    LAB17025_BRANCH="${LAB17025_REF:-$LAB17025_BRANCH}"
     # ─── Inputs ───
     read -rp "    📦 Versión de la SUITE (ej: 1.0.2): " VERSION
     VERSION=$(echo "$VERSION" | tr '[:upper:]' '[:lower:]')
@@ -76,12 +91,12 @@ module_build() {
         printf '  {\n    "url": "%s",\n    "branch": "%s"\n  }\n' "$url" "$branch" >> "$file"
         _added=$((_added + 1))
     }
-    [[ "$INSTALL_ERPNEXT_BUILD" == "y" ]] && _append_app "$APPS_JSON" "https://github.com/frappe/erpnext" "version-16"
-    [[ "$INSTALL_CRM" == "y" ]]            && _append_app "$APPS_JSON" "https://github.com/frappe/crm" "main"
-    [[ "$INSTALL_HRMS" == "y" ]]           && _append_app "$APPS_JSON" "https://github.com/frappe/hrms" "version-16"
-    [[ "$INSTALL_BLOG" == "y" ]]           && _append_app "$APPS_JSON" "https://github.com/frappe/blog" "develop"
-    [[ "$INSTALL_PRINT_DESIGNER" == "y" ]] && _append_app "$APPS_JSON" "https://github.com/frappe/print_designer" "main"
-    [[ "$INSTALL_BUILDER" == "y" ]]        && _append_app "$APPS_JSON" "https://github.com/frappe/builder" "v1.40.0"
+    [[ "$INSTALL_ERPNEXT_BUILD" == "y" ]] && _append_app "$APPS_JSON" "https://github.com/frappe/erpnext" "$ERPNEXT_TAG"
+    [[ "$INSTALL_CRM" == "y" ]]            && _append_app "$APPS_JSON" "https://github.com/frappe/crm" "$CRM_TAG"
+    [[ "$INSTALL_HRMS" == "y" ]]           && _append_app "$APPS_JSON" "https://github.com/frappe/hrms" "$HRMS_TAG"
+    [[ "$INSTALL_BLOG" == "y" ]]           && _append_app "$APPS_JSON" "https://github.com/frappe/blog" "$BLOG_TAG"
+    [[ "$INSTALL_PRINT_DESIGNER" == "y" ]] && _append_app "$APPS_JSON" "https://github.com/frappe/print_designer" "$PD_TAG"
+    [[ "$INSTALL_BUILDER" == "y" ]]        && _append_app "$APPS_JSON" "https://github.com/frappe/builder" "$BUILDER_TAG"
     [[ "$INSTALL_MAESRED" == "y" ]]        && _append_app "$APPS_JSON" "$MAESRED_URL" "$MAESRED_BRANCH"
     [[ "$INSTALL_LAB17025" == "y" ]]       && _append_app "$APPS_JSON" "$LAB17025_URL" "$LAB17025_BRANCH"
     echo "]" >> "$APPS_JSON"
@@ -95,6 +110,7 @@ module_build() {
     echo ""
     # ─── Build ───
     local IMAGE_TAG="${DOCKER_USER}/${IMAGE_NAME}:V${VERSION}"
+    local BASE_TAG="${IMAGE_TAG}-base"
     info "Construyendo imagen: ${IMAGE_TAG}"
     info "Este proceso puede tardar varios minutos..."
     echo ""
@@ -103,12 +119,28 @@ module_build() {
         --load \
         --secret=id=apps_json,src="$APPS_JSON" \
         --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe \
-        --build-arg=FRAPPE_BRANCH=version-16 \
-        --tag="${IMAGE_TAG}" \
+        --build-arg=FRAPPE_BRANCH=${FRAPPE_TAG} \
+        --tag="${BASE_TAG}" \
         --file=images/custom/Containerfile . || {
             error "Falló el build de la imagen."
             return 1
         }
+    success "Imagen base construida: ${BASE_TAG}"
+
+    # ─── Capa final: procps para Flow ───
+    if [[ -f "${SUITE_ROOT}/flow/Containerfile" ]]; then
+        info "Aplicando capa Flow (procps)..."
+        docker buildx build --load \
+            --build-arg BASE_IMAGE="${BASE_TAG}" \
+            --tag="${IMAGE_TAG}" \
+            --file="${SUITE_ROOT}/flow/Containerfile" "${SUITE_ROOT}/flow" || {
+            error "Falló la capa Flow."
+            return 1
+        }
+    else
+        docker tag "${BASE_TAG}" "${IMAGE_TAG}"
+    fi
+    docker rmi "${BASE_TAG}" >/dev/null 2>&1 || true
     success "Imagen construida: ${IMAGE_TAG}"
     # ─── Verificación ───
     section_header "🔍 VERIFICACIÓN DE APPS"
@@ -149,6 +181,12 @@ module_build() {
             error "La app está en apps/ pero NO importa desde el env ❌ (revisa 'bench setup requirements' en el build)"
             return 1
         fi
+    fi
+    if docker run --rm "${IMAGE_TAG}" ps --version >/dev/null 2>&1; then
+        success "procps presente (Flow) ✅"
+    else
+        error "Falta procps (ps) en la imagen ❌ — Flow no funcionará"
+        return 1
     fi
     info "Versiones detectadas:"
     docker run --rm "${IMAGE_TAG}" bash -c 'cd /home/frappe/frappe-bench && bench version'
