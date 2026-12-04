@@ -5,24 +5,24 @@
 # Formato: app: {repo, ref, commit, version_actual_servidor}
 
 meta:
-  fecha: "2026-12-01"
+  fecha: "2026-12-04"
   verificada_contra: "servidor 192.168.40.220 — bench version (contenedor erpnext-backend-1) + git ls-remote"
-  imagen_actual: "V16.60.2"
-  imagen_objetivo: "V16.62.0"
+  imagen_actual: "V16.62.0"
+  imagen_objetivo: "V16.63.1"
   estado: vigente
-  nota: "Convención Maesred: el tag de imagen = versión de Frappe (hoy v16.62.0). versions.env refleja estos valores para build.sh/build_local.sh"
+  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.63.1). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente."
 
 apps:
   frappe:
     repo: "https://github.com/frappe/frappe"
-    ref: "v16.62.0"
-    commit: "3a3434b95006c233d69641258436151c1b7a244c"
-    version_actual_servidor: "16.60.2"
+    ref: "v16.63.1"
+    commit: "042b58972f7c9292cbf629e4fbac336d29391195"
+    version_actual_servidor: "16.62.0"
   erpnext:
     repo: "https://github.com/frappe/erpnext"
-    ref: "v16.61.0"
-    commit: "d770a3a62e21113b61c0c9fb932ad5ee236b74ef"
-    version_actual_servidor: "16.60.0"
+    ref: "v16.62.0"
+    commit: "76df2a3f07707d8741862b28f2dfa18078763580"
+    version_actual_servidor: "16.61.0"
   crm:
     repo: "https://github.com/frappe/crm"
     ref: "v1.92.0"
@@ -30,9 +30,9 @@ apps:
     version_actual_servidor: "1.92.0"
   hrms:
     repo: "https://github.com/frappe/hrms"
-    ref: "v16.60.1"
-    commit: "c1a2f8a0b0ef946ff11fd5c4c33bb81129574999"
-    version_actual_servidor: "16.60.0"
+    ref: "v16.60.2"
+    commit: "81ab63c79fcbc8e0129dd24b9d25c75d9302bafd"
+    version_actual_servidor: "16.60.1"
   blog:
     repo: "https://github.com/frappe/blog"
     ref: "develop"
