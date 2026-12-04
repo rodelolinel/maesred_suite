@@ -58,16 +58,18 @@ apps:
     nota: "HEAD del clon local (2026-12-01); confirmar origin/main con token antes del build"
   lab17025:
     repo: "https://github.com/rodelolinel/maesred_17025.git"
-    ref: "v1.0.0"
-    commit: "c130f60"
+    ref: "v1.2.0"
+    commit: "6c75f19"
     version_actual_servidor: "1.0.0"
     nota: >
-      Commit c130f60 «[FEAT] generador y documentación del demo LABCOL», rama
-      bloque-auditoria. ✅ PUBLICADO 2026-12-01: push de bloque-auditoria
-      (4f4f462..c130f60) y tag v1.0.0 creado y subido a origin.
+      Tag v1.2.0 «Release v1.2.0: demo completo regenerable, imparcialidad y
+      actos desde la interfaz», sobre main (merge de bloque-9-b2b3; el demo se
+      empaquetó desde e3f73c3). Trae DocTypes/campos y parches v3_63–v3_72:
+      el paquete de demo S011 NO se puede restaurar sobre una imagen con
+      lab17025 1.0.0 — la imagen se reconstruye primero.
       El tag v0.1.0-audit-baseline (5b97ae3, rama bloque-6) es evidencia de
       auditoría, NO es release; no moverlo.
-      El artefacto del código desplegado está en
+      El artefacto del código 1.0.0 sigue en
       Hermes/backups/codigo/lab17025_1.0.0_2026-11-28.tar.gz.
 
 # ── Verificación post-build ───────────────────────────────────────────────
