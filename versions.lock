@@ -7,9 +7,9 @@
 meta:
   fecha: "2026-12-04"
   verificada_contra: "servidor 192.168.40.220 — bench version (contenedor erpnext-backend-1) + git ls-remote"
-  imagen_actual: "V16.62.0"
+  imagen_actual: "V16.63.1"
   imagen_objetivo: "V16.63.1"
-  estado: vigente
+  estado: desplegada en servidor 2026-12-04 (ver informes/2026-12-04-ventana-V16.63.1.md)
   nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.63.1). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente."
 
 apps:
