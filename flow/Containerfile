@@ -10,3 +10,26 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends procps \
  && rm -rf /var/lib/apt/lists/*
 USER frappe
+
+# ── Pin de dependencias de Flow ───────────────────────────────────────────────
+# Síntoma sin este pin: todo request de Flow devuelve 500 y el flow-server deja en
+# el log
+#   TypeError: get_logger() takes 1 positional argument but 3 positional
+#   arguments (and 1 keyword-only argument) were given
+#   (fastapi/telemetry/_asgi.py → opentelemetry._logs.get_logger)
+# Causa: fastapi 0.165.x llama get_logger("fastapi", <version>, <provider>,
+# schema_url=…) con tres posicionales y opentelemetry-api 1.46 volvió esos
+# argumentos keyword-only. 1.45.3 mantiene la firma que FastAPI espera.
+# Se fijan ambas para que el build sea reproducible; al subir frappe hay que
+# revisar el par y volver a validar (la aserción de abajo falla el build si no).
+RUN /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir \
+        "fastapi==0.165.1" \
+        "opentelemetry-api==1.45.3"
+
+# Aserción en tiempo de build: la firma que usa FastAPI debe aceptar 3
+# posicionales. Si un rebuild futuro trae otra combinación, el build falla aquí
+# y no en producción.
+RUN /home/frappe/frappe-bench/env/bin/python -c "\
+from opentelemetry import _logs; \
+_logs.get_logger('fastapi', 'build-check', None, schema_url='build-check')" \
+    && echo "Flow dependency check OK (fastapi 0.165.1 + opentelemetry-api 1.45.3)"
