@@ -33,3 +33,22 @@ RUN /home/frappe/frappe-bench/env/bin/python -c "\
 from opentelemetry import _logs; \
 _logs.get_logger('fastapi', 'build-check', None, schema_url='build-check')" \
     && echo "Flow dependency check OK (fastapi 0.165.1 + opentelemetry-api 1.45.3)"
+
+# ── Dependencias Python de las apps propias ───────────────────────────────────
+# Síntoma sin esta capa: la app declara sus dependencias en pyproject.toml pero
+# NO quedan instaladas en la imagen; `bench` no las instala al hacer get-app.
+# Caso real: lab17025 declara `pymupdf>=1.24` y `--capa d` (render de los nueve
+# documentos a PDF) falla con «Falta pymupdf» en la imagen recién construida.
+# Solo se instalan las apps Maesred (frappe/erpnext/crm/hrms/blog/pd/builder los
+# maneja bench); la lista se puede ampliar con --build-arg APPS_PROPIAS="…".
+ARG APPS_PROPIAS="lab17025 maesred_energy"
+RUN set -e; \
+    for app in $APPS_PROPIAS; do \
+        p="/home/frappe/frappe-bench/apps/$app"; \
+        if [ ! -d "$p" ]; then echo "app $app declarada pero ausente en la imagen"; exit 1; fi; \
+        if [ ! -f "$p/pyproject.toml" ]; then echo "$app sin pyproject.toml: nada que instalar"; continue; fi; \
+        /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir -e "$p" >/dev/null \
+            || { echo "pip install -e $app falló"; exit 1; }; \
+        echo "deps de $app instaladas"; \
+    done; \
+    /home/frappe/frappe-bench/env/bin/python -c "import pymupdf; print('app deps check OK · pymupdf', pymupdf.__version__)"
