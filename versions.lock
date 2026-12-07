@@ -5,11 +5,11 @@
 # Formato: app: {repo, ref, commit, version_actual_servidor}
 
 meta:
-  fecha: "2026-12-06"
-  verificada_contra: "servidor 192.168.40.220 — bench version post-ventana (lab17025 1.4.0) + git ls-remote"
-  imagen_actual: "V16.63.3"
-  imagen_objetivo: "V16.63.3"
-  estado: "desplegada en servidor 2026-12-06 (lab17025 1.4.0, agente Maesred, pymupdf). Imágenes retenidas en estación y servidor: V16.63.3 (actual) y V16.63.2 (rollback); V16.63.1 eliminada."
+  fecha: "2026-12-07"
+  verificada_contra: "servidor 192.168.40.220 — bench version post-ventana (lab17025 1.5.0) + verificación funcional del demo S014"
+  imagen_actual: "V16.63.4"
+  imagen_objetivo: "V16.63.4"
+  estado: "desplegada en servidor 2026-12-07 (lab17025 1.5.0, puerta /maesred, demo S014, 3 bases de conocimiento con 176 fuentes/199 fragmentos) y ensayada antes en local con el mismo paquete. Imágenes retenidas: V16.63.4 (actual) y V16.63.3 (rollback); V16.63.2 eliminada."
   nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.63.1). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente."
 
 apps:
@@ -58,18 +58,19 @@ apps:
     nota: "HEAD del clon local (2026-12-01); confirmar origin/main con token antes del build"
   lab17025:
     repo: "https://github.com/rodelolinel/maesred_17025.git"
-    ref: "v1.4.0"
-    commit: "e7d54a7d16ad8e311a5cf74168bd500a433f22b0"
-    version_actual_servidor: "1.3.0"
+    ref: "v1.5.0"
+    commit: "e88daca34ef8e8b61ee49157f61311eb650d7c60"
+    version_actual_servidor: "1.4.0"
     nota: >
-      Tag v1.4.0 «S013» sobre main (commit e7d54a7d, HEAD de main al 2026-12-06).
-      Trae el agente Maesred completo: setup_maesred.sh, cargar_corpus_norma.sh,
-      cargar_corpus_cliente.sh, reindexar_conocimiento.sh, corpus de métodos como
-      CSV versionado y pymupdf en pyproject.toml. No añade parches (siguen hasta
-      v3_79). El paquete de demo S013
-      (backups/sitios/lab17025.local/2026-12-06_1101_demo) requiere esta imagen:
-      después del restore hay que correr setup_maesred.sh y, obligatoriamente,
-      reindexar_conocimiento.sh (sin índice, la búsqueda devuelve cero sin error).
+      Tag v1.5.0 «S014» sobre main (commit e88daca3, 2026-12-06). Añade la puerta
+      /maesred (www page anclada al agente del sitio), la tercera base de
+      conocimiento «Documentos del SGC» con los 25 documentos controlados y
+      scripts/cargar_documentos_sgc.sh; setup_maesred habilita además el agente de
+      fábrica. Sin parches nuevos (siguen hasta v3_79). El paquete S014
+      (backups/sitios/lab17025.local/2026-12-06_1804_demo) exige esta imagen:
+      después del restore hay que pasar la clave de API otra vez (los Password se
+      cifran con la clave del sitio y no viajan descifrables) y reindexar
+      (176 fuentes / 199 fragmentos).
 
 # ── Verificación post-build ───────────────────────────────────────────────
 # docker run --rm <imagen> bash -c 'cd /home/frappe/frappe-bench && bench version'
