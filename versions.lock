@@ -10,7 +10,7 @@ meta:
   imagen_actual: "V16.63.4"
   imagen_objetivo: "V16.65.0"
   estado: "en preparación — salto de línea de Frappe 16.63.1 → 16.65.0 (por eso el tag es la versión de Frappe, no un .5). Incluye lab17025 v1.7.1 (84 parches, hasta v3_84) y el demo S016."
-  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.65.0). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente; existen crm v16.8.0 y builder v1.40.1, que se evaluarán aparte si el ensayo con frappe 16.65 los exige."
+  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.65.0). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente; crm pasó a v16.8.0 (línea 16) y builder a v1.40.1: son las versiones que Frappe mantiene para esta línea."
 
 apps:
   frappe:
@@ -25,9 +25,10 @@ apps:
     version_actual_servidor: "16.62.0"
   crm:
     repo: "https://github.com/frappe/crm"
-    ref: "v1.92.0"
-    commit: "638bf3db23e7142870819a213368e028866b79b1"
+    ref: "v16.8.0"
+    commit: "b625726a5a02a1610c8e4d79ddc907a5a7220638"
     version_actual_servidor: "1.92.0"
+    nota: "Línea 16 del CRM: su pyproject declara frappe~=16. v1.92.0 era la línea de Frappe 15 y funcionaba por tolerancia, no por correspondencia; se alinea en V16.65.0."
   hrms:
     repo: "https://github.com/frappe/hrms"
     ref: "v16.60.3"
@@ -46,10 +47,10 @@ apps:
     version_actual_servidor: "1.6.7"
   builder:
     repo: "https://github.com/frappe/builder"
-    ref: "v1.40.0"
-    commit: "bd079a7e33f128dfce40cbbce8bd095ae9b546e8"
+    ref: "v1.40.1"
+    commit: "1ecc0a51c50efa68fd5d5c8a2cba5d903f927d30"
     version_actual_servidor: "1.40.0"
-    nota: "Pin manual (el tag evita el error de descubrimiento de rama al construir). Existe v1.40.1; se mantiene v1.40.0 conocido-bueno hasta validar"
+    nota: "Pin manual (el tag evita el error de descubrimiento de rama al construir). v1.40.1 tomada en la ventana V16.65.0: es el parche inmediato sobre el 1.40.0 conocido-bueno y alinearse cuesta menos que quedarse atrás."
   maesred_energy:
     repo: "https://github.com/rodelolinel/maesred_energy.git"
     ref: "main"
