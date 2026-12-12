@@ -51,12 +51,19 @@ ALL_APPS="erpnext,crm,hrms,blog,print_designer,builder,maesred,lab17025"
 # ─── Refs deterministas (versions.env en la raíz del repo) ───────────────────
 SUITE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -f "$SUITE_ROOT/versions.env" ]]; then
+  # Los archivos del repo viven en /mnt/c y pueden quedar con CRLF (una edición
+  # desde Windows basta). Un \r al final del ref no falla al clonar: hace que
+  # `git ls-remote <url> v16.65.0\r` devuelva vacío con exit 0, y bench lo
+  # reporta como «Invalid branch or tag» — un error que no señala la causa.
+  # Se descarta cualquier \r al cargar, venga del editor que venga.
   # shellcheck disable=SC1091
-  source "$SUITE_ROOT/versions.env"
+  source <(tr -d '\r' < "$SUITE_ROOT/versions.env")
   FRAPPE_BRANCH="${FRAPPE_REF:-$FRAPPE_BRANCH}"
   MAESRED_BRANCH="${MAESRED_REF:-$MAESRED_BRANCH}"
   LAB17025_BRANCH="${LAB17025_REF:-$LAB17025_BRANCH}"
 fi
+# Segundo cinturón: aunque el ref llegue por entorno, sin CR.
+FRAPPE_BRANCH="${FRAPPE_BRANCH%$'\r'}"
 ERPNEXT_BRANCH="${ERPNEXT_REF:-version-16}"
 CRM_BRANCH="${CRM_REF:-main}"
 HRMS_BRANCH="${HRMS_REF:-version-16}"
