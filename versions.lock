@@ -6,11 +6,11 @@
 
 meta:
   fecha: "2026-12-12"
-  verificada_contra: "git ls-remote 2026-12-12 — frappe v16.65.0, erpnext v16.63.0, hrms v16.60.3, lab17025 v1.7.1 (8a8dbd2); servidor aún en lab17025 1.5.0 / frappe 16.63.1"
-  imagen_actual: "V16.63.4"
+  verificada_contra: "servidor 192.168.40.220 — bench version post-ventana (frappe 16.65.0 / lab17025 1.7.1) + verificación funcional del demo S016"
+  imagen_actual: "V16.65.0"
   imagen_objetivo: "V16.65.0"
-  estado: "en preparación — salto de línea de Frappe 16.63.1 → 16.65.0 (por eso el tag es la versión de Frappe, no un .5). Incluye lab17025 v1.7.1 (84 parches, hasta v3_84) y el demo S016."
-  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.65.0). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente; crm pasó a v16.8.0 (línea 16) y builder a v1.40.1: son las versiones que Frappe mantiene para esta línea."
+  estado: "desplegada en servidor 2026-12-12 (salto de línea de Frappe, CRM alineado a 16.8.0, lab17025 1.7.1, demo S016). Ensayada antes en local con el mismo paquete. Imágenes retenidas: V16.65.0 (actual) y V16.63.4 (rollback); V16.63.3 eliminada. Tag de suite v0.11.1."
+  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.65.0). versions.env refleja estos valores para build.sh/build_local.sh. En esta ventana se alineó CRM a la línea 16 (v16.8.0: su pyproject declara frappe~=16; v1.92.0 era la línea 15) y Builder a v1.40.1. print_designer sigue en su último tag (v1.6.7)."
 
 apps:
   frappe:
