@@ -5,24 +5,24 @@
 # Formato: app: {repo, ref, commit, version_actual_servidor}
 
 meta:
-  fecha: "2026-12-07"
-  verificada_contra: "servidor 192.168.40.220 — bench version post-ventana (lab17025 1.5.0) + verificación funcional del demo S014"
+  fecha: "2026-12-12"
+  verificada_contra: "git ls-remote 2026-12-12 — frappe v16.65.0, erpnext v16.63.0, hrms v16.60.3, lab17025 v1.7.1 (8a8dbd2); servidor aún en lab17025 1.5.0 / frappe 16.63.1"
   imagen_actual: "V16.63.4"
-  imagen_objetivo: "V16.63.4"
-  estado: "desplegada en servidor 2026-12-07 (lab17025 1.5.0, puerta /maesred, demo S014, 3 bases de conocimiento con 176 fuentes/199 fragmentos) y ensayada antes en local con el mismo paquete. Imágenes retenidas: V16.63.4 (actual) y V16.63.3 (rollback); V16.63.2 eliminada."
-  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.63.1). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente."
+  imagen_objetivo: "V16.65.0"
+  estado: "en preparación — salto de línea de Frappe 16.63.1 → 16.65.0 (por eso el tag es la versión de Frappe, no un .5). Incluye lab17025 v1.7.1 (84 parches, hasta v3_84) y el demo S016."
+  nota: "Convención Maesred: el tag de imagen = versión de Frappe (objetivo v16.65.0). versions.env refleja estos valores para build.sh/build_local.sh. CRM (v1.92.0) y Builder (v1.40.0) se mantienen: salto de línea y pin conocido-bueno, respectivamente; existen crm v16.8.0 y builder v1.40.1, que se evaluarán aparte si el ensayo con frappe 16.65 los exige."
 
 apps:
   frappe:
     repo: "https://github.com/frappe/frappe"
-    ref: "v16.63.1"
-    commit: "042b58972f7c9292cbf629e4fbac336d29391195"
-    version_actual_servidor: "16.62.0"
+    ref: "v16.65.0"
+    commit: "314dec450f578db4f4cd1987b152563648b32010"
+    version_actual_servidor: "16.63.1"
   erpnext:
     repo: "https://github.com/frappe/erpnext"
-    ref: "v16.62.0"
-    commit: "76df2a3f07707d8741862b28f2dfa18078763580"
-    version_actual_servidor: "16.61.0"
+    ref: "v16.63.0"
+    commit: "316a03a7b660b672b40f23c75c920128a924669e"
+    version_actual_servidor: "16.62.0"
   crm:
     repo: "https://github.com/frappe/crm"
     ref: "v1.92.0"
@@ -30,9 +30,9 @@ apps:
     version_actual_servidor: "1.92.0"
   hrms:
     repo: "https://github.com/frappe/hrms"
-    ref: "v16.60.2"
-    commit: "81ab63c79fcbc8e0129dd24b9d25c75d9302bafd"
-    version_actual_servidor: "16.60.1"
+    ref: "v16.60.3"
+    commit: "5853ecbd9564134305cd8ea47323f2c273f4840a"
+    version_actual_servidor: "16.60.2"
   blog:
     repo: "https://github.com/frappe/blog"
     ref: "develop"
@@ -58,19 +58,20 @@ apps:
     nota: "HEAD del clon local (2026-12-01); confirmar origin/main con token antes del build"
   lab17025:
     repo: "https://github.com/rodelolinel/maesred_17025.git"
-    ref: "v1.5.0"
-    commit: "e88daca34ef8e8b61ee49157f61311eb650d7c60"
-    version_actual_servidor: "1.4.0"
+    ref: "v1.7.1"
+    commit: "8a8dbd2035359f2433c92435ac25876aaaac834a"
+    version_actual_servidor: "1.5.0"
     nota: >
-      Tag v1.5.0 «S014» sobre main (commit e88daca3, 2026-12-06). Añade la puerta
-      /maesred (www page anclada al agente del sitio), la tercera base de
-      conocimiento «Documentos del SGC» con los 25 documentos controlados y
-      scripts/cargar_documentos_sgc.sh; setup_maesred habilita además el agente de
-      fábrica. Sin parches nuevos (siguen hasta v3_79). El paquete S014
-      (backups/sitios/lab17025.local/2026-12-06_1804_demo) exige esta imagen:
-      después del restore hay que pasar la clave de API otra vez (los Password se
-      cifran con la clave del sitio y no viajan descifrables) y reindexar
-      (176 fuentes / 199 fragmentos).
+      Tag v1.7.1 «S016» sobre main (commit 8a8dbd2, 2026-12-12). 84 parches (hasta
+      v3_84): un laboratorio nuevo ya no nace bloqueado (siembra la Declaración de
+      la Opción A y el P-NC como Borrador «MODELO —», sin aprobarlos), los plazos
+      de decisión de una NC salen de Configuración del SGC y fallan cerrado si no
+      están, y la siembra respeta lo que ya existe (el defecto de v1.7.0 que
+      bloqueaba el migrate de un sitio con datos). El paquete S016
+      (backups/sitios/lab17025.local/2026-12-12_0012_demo_v1.7.1) exige esta
+      imagen y el site_config `demo_site=1`; tras el restore: migrate,
+      clear-cache, enable-scheduler, setup_maesred con la clave y
+      reindexar_conocimiento.
 
 # ── Verificación post-build ───────────────────────────────────────────────
 # docker run --rm <imagen> bash -c 'cd /home/frappe/frappe-bench && bench version'
